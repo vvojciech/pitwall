@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.1 (2026-12-07)
+
+- The daemon restarts itself when iTerm2 restarts. Before, it lost its iTerm2 connection, kept
+  running, and the panel showed "No agents yet" until a manual restart.
+
 ## 0.10.0 (2026-11-20)
 
 - The activity page splits Claude's tokens by model family (Opus, Fable, Sonnet, Haiku) and shows

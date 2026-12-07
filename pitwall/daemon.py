@@ -251,8 +251,22 @@ class Daemon:
             try:
                 await self.scan()
             except Exception as e:  # noqa: BLE001  a failed scan must not stop the daemon
+                if connection_closed(e):
+                    print(f"pitwall: iTerm2 connection lost ({e}); exiting so launchd restarts the daemon", flush=True)
+                    exit_for_restart()
                 print(f"pitwall: scan failed: {e}", flush=True)
             await asyncio.sleep(SCAN_SECONDS)
+
+
+def connection_closed(error):
+    """True for websockets' ConnectionClosed family, without importing websockets (tests run without it)."""
+    return any(c.__name__ == "ConnectionClosed" for c in type(error).__mro__)
+
+
+def exit_for_restart():
+    """The iterm2 library never reconnects and its run loop keeps waiting, so leave at once; launchd starts us again."""
+    config.DAEMON_FILE.unlink(missing_ok=True)
+    os._exit(1)
 
 
 def focused_session(app, update):

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.1 (2026-12-07)
 
 - The daemon restarts itself when iTerm2 restarts. Before, it lost its iTerm2 connection, kept
   running, and the panel showed "No agents yet" until a manual restart.

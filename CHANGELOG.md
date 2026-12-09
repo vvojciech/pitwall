@@ -6,6 +6,9 @@
   4 MB of a transcript. The panel reads a growing transcript again at most every 5 minutes, so
   today's activity can lag by that much. Before, it parsed each live transcript in full, some of
   them over 200 MB, every minute and every 2 seconds.
+- The panel no longer flashes "Pitwall is not running" on a busy Mac. It keeps the last state
+  through 2 failed refreshes and does not stack a new refresh behind a slow one.
+- The daemon log no longer fills with a ConnectionResetError traceback each time a hook gives up.
 
 ## 0.10.1 (2026-12-07)
 

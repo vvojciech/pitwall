@@ -108,6 +108,19 @@ class ActivityCacheTests(unittest.TestCase):
         summarize.assert_not_called()
         self.assertEqual(row["models"], {"opus": 300, "fable": 100})
 
+    def test_a_growing_transcript_is_read_again_only_after_a_pause(self):
+        # A live session appends all the time; reading 200 MB again each minute pinned the CPU.
+        usage.activity(self.home, days=1)
+        with self.transcript.open("a") as f:
+            f.write(reply("claude-opus-5-5", 50).replace('"id": "claude-opus-5-5"', '"id": "m2"') + "\n")
+        with mock.patch.object(usage, "summarize") as summarize:
+            usage.activity(self.home, days=1)
+        summarize.assert_not_called()
+        later = time.time() + usage.REREAD_SECONDS + 1
+        with mock.patch.object(usage.time, "time", return_value=later):
+            (row,) = usage.activity(self.home, days=1)
+        self.assertEqual(row["models"], {"opus": 350, "fable": 100})
+
 
 if __name__ == "__main__":
     unittest.main()

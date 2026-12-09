@@ -1,6 +1,11 @@
 import json
 import unittest
 
+import tempfile
+from pathlib import Path
+from unittest import mock
+
+from pitwall import timeline
 from pitwall.timeline import parse
 
 CLAUDE = [
@@ -68,6 +73,22 @@ class TimelineTests(unittest.TestCase):
     def test_limit_keeps_the_newest(self):
         self.assertEqual(parse(lines(CLAUDE), limit=2)[-1]["kind"], "agent")
         self.assertEqual(len(parse(lines(CLAUDE), limit=2)), 2)
+
+
+
+class ReadTests(unittest.TestCase):
+    def test_a_long_transcript_is_read_from_its_tail(self):
+        # Transcripts grow to hundreds of MB; the panel reads one every two seconds.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "s.jsonl"
+            old = {"type": "user", "message": {"role": "user", "content": "Old prompt"}}
+            new = {"type": "user", "message": {"role": "user", "content": "New prompt"}}
+            path.write_text("\n".join([json.dumps(old), "x" * 5000, json.dumps(new)]) + "\n")
+            with mock.patch.object(timeline, "TAIL_BYTES", 1000):
+                items = timeline.read({"transcript": str(path), "agent": "claude"}, Path(tmp))
+        texts = json.dumps(items)
+        self.assertIn("New prompt", texts)
+        self.assertNotIn("Old prompt", texts)
 
 
 if __name__ == "__main__":

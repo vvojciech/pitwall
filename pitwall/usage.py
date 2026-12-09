@@ -15,6 +15,7 @@ CACHE = config.HOME / "activity-cache.json"
 LIMITS_SEEN = config.HOME / "limits-seen.json"
 TAIL_BYTES = 400_000  # Codex limits are near the end of its newest transcript
 KEEP_DAYS = 30  # the longest range the activity page shows
+REREAD_SECONDS = 300  # a live transcript changes every second; reading it whole each time pinned the CPU
 ROWS_VERSION = 2  # bump when summarize() returns new fields, so cached rows are read again
 
 
@@ -52,12 +53,13 @@ def activity(home, days=7):
     for agent, path, stat in _files(home, time.time() - days * 86400):
         key, stamp = str(path), [stat.st_mtime, stat.st_size]
         entry = cache.get(key)
-        if not entry or entry["stamp"] != stamp or entry.get("version") != ROWS_VERSION:
+        fresh = entry and time.time() - entry.get("read", 0) < REREAD_SECONDS
+        if not entry or entry.get("version") != ROWS_VERSION or (entry["stamp"] != stamp and not fresh):
             with open(path, errors="replace") as f:
                 found = summarize(f, agent)
             if path.match(SUBAGENTS):
                 found = _subagent(found)
-            entry = cache[key] = {"stamp": stamp, "version": ROWS_VERSION, "rows": found}
+            entry = cache[key] = {"stamp": stamp, "version": ROWS_VERSION, "rows": found, "read": time.time()}
             changed = True
         rows += [r for r in entry["rows"] if r["day"] >= first]
     if changed:

@@ -9,6 +9,7 @@ from pathlib import Path
 from pitwall.events import PATCH_FILE, describe, first_line, prompt_text
 from pitwall.memory import slug
 
+TAIL_BYTES = 4_000_000  # the newest items sit at the end; a transcript can pass 200 MB
 AGENT_TOOLS = ("Task", "Agent")
 
 
@@ -142,5 +143,8 @@ def read(s, home, limit=80):
     path = transcript_path(s, home)
     if not path:
         return []
-    with open(path, errors="replace") as f:
-        return parse(f, limit)
+    with open(path, "rb") as f:
+        start = max(0, path.stat().st_size - TAIL_BYTES)
+        f.seek(start)
+        lines = f.read().decode(errors="replace").splitlines()
+    return parse(lines[1:] if start else lines, limit)  # the first line of a tail is cut

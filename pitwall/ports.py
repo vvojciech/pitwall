@@ -5,6 +5,24 @@ import os
 import re
 import subprocess
 
+LSOF = ["lsof", "-nP"]
+LSOF_SECONDS = 5
+_hung = None  # an lsof that did not finish; a stalled network mount can hang it in the kernel for good
+
+
+def _lsof(*args):
+    """lsof output, or "" when it does not finish. While one lsof hangs, start no other."""
+    global _hung
+    if _hung and _hung.poll() is None:
+        return ""
+    proc = subprocess.Popen([*LSOF, *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        return proc.communicate(timeout=LSOF_SECONDS)[0]
+    except subprocess.TimeoutExpired:
+        proc.kill()  # no wait(): a process stuck in the kernel ignores the kill, and wait() would hang too
+        _hung = proc
+        return ""
+
 
 def _records(text):
     """lsof -F output as a list of (pid, {field: [values]})."""
@@ -86,20 +104,17 @@ def holders(lsof_text, port):
 
 
 def holder_of(port):
-    text = subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-Fpcn"],
-                          capture_output=True, text=True).stdout
+    text = _lsof(f"-iTCP:{port}", "-sTCP:LISTEN", "-Fpcn")
     found = holders(text, port)
     if not found:
         return None
     holder = found[0]
-    cwd = parse_cwds(subprocess.run(["lsof", "-nP", "-a", "-d", "cwd", "-p", str(holder["pid"]), "-Fpn"],
-                                    capture_output=True, text=True).stdout).get(holder["pid"], "")
+    cwd = parse_cwds(_lsof("-a", "-d", "cwd", "-p", str(holder["pid"]), "-Fpn")).get(holder["pid"], "")
     return dict(holder, port=port, project=project_name(cwd) if cwd not in ("", "/") else "")
 
 
 def scan(home):
-    run = lambda *a: subprocess.run(["lsof", "-nP", *a], capture_output=True, text=True).stdout
-    text = run("-iTCP", "-sTCP:LISTEN", "-Fpcn")
+    text = _lsof("-iTCP", "-sTCP:LISTEN", "-Fpcn")
     pids = [str(pid) for pid, _ in _records(text)]
-    cwds = parse_cwds(run("-a", "-d", "cwd", "-p", ",".join(pids), "-Fpn")) if pids else {}
+    cwds = parse_cwds(_lsof("-a", "-d", "cwd", "-p", ",".join(pids), "-Fpn")) if pids else {}
     return listeners(text, cwds, home, skip_pid=os.getpid())

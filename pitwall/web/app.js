@@ -197,14 +197,18 @@ function tick() {
   });
 }
 
+// One slow reply on a loaded Mac must not blank the panel: keep the last state through a few misses.
+const MISSES_BEFORE_DOWN = 3;
+let misses = 0, polling = false;
 async function poll() {
   try {
     const data = await api("/api/state");
     ui.offset = data.now - Date.now() / 1000;
     ui.data = data;
+    misses = 0;
     updateTimedOut();
   } catch {
-    ui.data = null;
+    if (++misses >= MISSES_BEFORE_DOWN) ui.data = null;
   }
   render();
 }
@@ -290,7 +294,11 @@ $("usage").addEventListener("click", (e) => {
   if (e.target.closest("[data-usage]")) api("/api/open", {}).catch((err) => toast(err.message));
 });
 
-setInterval(() => { if (!document.hidden) poll(); }, 1000);
+setInterval(() => {  // a slow reply must not stack more requests behind it
+  if (document.hidden || polling) return;
+  polling = true;
+  poll().finally(() => { polling = false; });
+}, 1000);
 setInterval(tick, 1000);
 const every = (ms, key, fn) => setInterval(() => { if (!document.hidden && featureOn(key)) fn(); }, ms);
 poll().then(() => Promise.all([featureOn("ports") && pollPorts(), featureOn("races") && pollRaces(),

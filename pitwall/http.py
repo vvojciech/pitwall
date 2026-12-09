@@ -37,6 +37,8 @@ async def _handle(handler, reader, writer):
             f"HTTP/1.1 {status} {REASONS.get(status, 'OK')}\r\nContent-Type: {ctype}\r\n"
             f"Content-Length: {len(out)}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n".encode() + out)
         await writer.drain()
+    except ConnectionError:  # the client gave up first (a hook's 1.5 s timeout); nothing to tell it
+        pass
     finally:
         writer.close()
 

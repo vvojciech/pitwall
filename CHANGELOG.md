@@ -6,6 +6,13 @@
   4 MB of a transcript. The panel reads a growing transcript again at most every 5 minutes, so
   today's activity can lag by that much. Before, it parsed each live transcript in full, some of
   them over 200 MB, every minute and every 2 seconds.
+- The panel no longer flashes "Pitwall is not running" on a busy Mac. It keeps the last state
+  through 2 failed refreshes and does not stack a new refresh behind a slow one.
+- A hung `lsof` no longer takes the panel down. A stalled network mount can hang `lsof` in the
+  kernel for good. The port scan started a new one every 5 seconds, each one held a daemon thread,
+  and the panel's requests queued behind them until it showed "Pitwall is not running". Now each
+  `lsof` gets 5 seconds, and while one hangs no other starts; the ports list stays empty.
+- The daemon log no longer fills with a ConnectionResetError traceback each time a hook gives up.
 
 ## 0.10.1 (2026-12-07)
 

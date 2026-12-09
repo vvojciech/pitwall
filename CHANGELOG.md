@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The daemon uses much less CPU with many long sessions open. The timeline reads only the last
+  4 MB of a transcript. The panel reads a growing transcript again at most every 5 minutes, so
+  today's activity can lag by that much. Before, it parsed each live transcript in full, some of
+  them over 200 MB, every minute and every 2 seconds.
+
 ## 0.10.1 (2026-12-07)
 
 - The daemon restarts itself when iTerm2 restarts. Before, it lost its iTerm2 connection, kept

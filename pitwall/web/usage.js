@@ -139,5 +139,10 @@ function usageBar() {
 }
 
 async function pollUsage() {
-  try { ui.usage = await api("/api/activity?days=1"); } catch { ui.usage = null; }
+  // A slow reply on a busy Mac must not hide the bar for a minute: keep the last figures.
+  try {
+    ui.usage = await api("/api/activity?days=1");
+  } catch {
+    if (!ui.usage) setTimeout(pollUsage, 5000);  // nothing to show yet: try again soon, not in a minute
+  }
 }

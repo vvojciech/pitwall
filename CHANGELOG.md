@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.3 (2026-12-12)
 
 - The usage bar no longer disappears after one slow reply on a busy Mac. It keeps the last figures,
   and while it has none yet it asks again after 5 seconds, not after a minute.

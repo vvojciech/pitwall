@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The usage bar no longer disappears after one slow reply on a busy Mac. It keeps the last figures,
+  and while it has none yet it asks again after 5 seconds, not after a minute.
+
 ## 0.10.2 (2026-12-09)
 
 - The daemon uses much less CPU with many long sessions open. The timeline reads only the last

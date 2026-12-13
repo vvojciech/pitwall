@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.4 (2026-12-13)
 
 - The daemon no longer stops answering while long sessions run. A usage report on a 400 MB
   transcript outlasted the panel's 60-second refresh, so each refresh started another parse of the

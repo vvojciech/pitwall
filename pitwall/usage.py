@@ -1,6 +1,7 @@
 """Collect activity for the last days and the plan limits, with a cache per transcript file."""
 from __future__ import annotations
 
+import asyncio
 import json
 import math
 import sys
@@ -65,6 +66,29 @@ def activity(home, days=7):
     if changed:
         config.write_private(CACHE, json.dumps(cache))
     return rows
+
+
+_running = {}  # days -> the report task that callers for that range share
+
+
+async def shared_report(home, days):
+    """report() in a thread, one at a time: a caller joins the report already running for its range.
+
+    A report can outlast the panel's poll on a huge transcript; overlapping parses of the same file
+    held the GIL in many threads and starved the event loop.
+    """
+    task = _running.get(days)
+    if task is None or task.get_loop() is not asyncio.get_running_loop():
+        before = [t for t in _running.values() if not t.done()]
+
+        async def run():
+            for t in before:  # never two parses at once: they read the same transcripts
+                await asyncio.wait([t])
+            return await asyncio.to_thread(report, home, days)
+
+        task = _running[days] = asyncio.ensure_future(run())
+        task.add_done_callback(lambda t: _running.pop(days, None) if _running.get(days) is t else None)
+    return await asyncio.shield(task)
 
 
 def newest_rate_limits(snapshots, now):

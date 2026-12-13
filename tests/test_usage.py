@@ -1,3 +1,4 @@
+import asyncio
 import json
 import tempfile
 import time
@@ -120,6 +121,28 @@ class ActivityCacheTests(unittest.TestCase):
         with mock.patch.object(usage.time, "time", return_value=later):
             (row,) = usage.activity(self.home, days=1)
         self.assertEqual(row["models"], {"opus": 350, "fable": 100})
+
+
+
+class SharedReportTests(unittest.TestCase):
+    def test_overlapping_requests_share_one_report(self):
+        # A report on a 400 MB transcript outlasts the panel's 60 s poll; each poll started another
+        # parse of the same file, and eleven threads starved the daemon's event loop.
+        calls = []
+
+        def slow_report(home, days):
+            calls.append(days)
+            time.sleep(0.2)
+            return {"days": days}
+
+        async def run():
+            return await asyncio.gather(*(usage.shared_report(Path("/h"), 1) for _ in range(5)),
+                                        usage.shared_report(Path("/h"), 7))
+
+        with mock.patch.object(usage, "report", slow_report):
+            out = asyncio.run(run())
+        self.assertEqual(calls, [1, 7])  # one per range, one after the other
+        self.assertEqual([o["days"] for o in out], [1, 1, 1, 1, 1, 7])
 
 
 if __name__ == "__main__":

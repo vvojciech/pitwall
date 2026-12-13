@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The daemon no longer stops answering while long sessions run. A usage report on a 400 MB
+  transcript outlasted the panel's 60-second refresh, so each refresh started another parse of the
+  same file; 11 threads held the Python lock and the panel showed "Pitwall is not running". Now
+  one report runs at a time, and requests that arrive meanwhile share its result.
+- A transcript is read one record at a time. A 146 MB transcript now peaks at 51 MB of memory;
+  before, the whole file was held as Python objects.
+
 ## 0.10.3 (2026-12-12)
 
 - The usage bar no longer disappears after one slow reply on a busy Mac. It keeps the last figures,

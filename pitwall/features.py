@@ -116,7 +116,7 @@ class Features:
             return await self.races.route(method, path, query, data)
         if path == "/api/activity":
             days = min(max(int(query.get("days") or 7), 1), 30)
-            return reply(200, await asyncio.to_thread(usage.report, Path.home(), days))
+            return reply(200, await usage.shared_report(Path.home(), days))
         if path == "/api/ports":
             if not settings.on("ports"):
                 return reply(200, {"ports": []})

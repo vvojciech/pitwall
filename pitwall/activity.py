@@ -131,17 +131,20 @@ def summarize(lines, agent):
     session and cost a tenth of the others, so with them the model a session started on swamps the split.
     Codex does not record a model with its counts, so its split is empty.
     """
-    records = []
+    days = _Days(agent)
+    (_codex if agent == "codex" else _claude)(_records(lines), days)
+    return days.result()
+
+
+def _records(lines):
+    """Transcript records one at a time: a 400 MB transcript as one list took gigabytes of memory."""
     for line in lines:
         try:
             r = json.loads(line)
         except ValueError:
             continue
         if isinstance(r, dict):
-            records.append(r)
-    days = _Days(agent)
-    (_codex if agent == "codex" else _claude)(records, days)
-    return days.result()
+            yield r
 
 
 def codex_limits(lines):
